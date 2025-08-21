@@ -1,7 +1,7 @@
 from argparse import ArgumentParser
 import locale
 import pyarrow as pa
-import pyarrow.csv as csv
+import csv
 import math
 import os
 import gc
@@ -18,12 +18,13 @@ class DCD_clust:
 
 class search_for_cluster:
 
-    def __init__(self,path_to_DCD: str,path_to_centroids :str, path_to_output: str, path_to_index:str, per_clust_output : bool, threads : int,max_num_of_cluster_at_once : int, verbose : bool):
+    def __init__(self,path_to_DCD: str,path_to_centroids :str, path_to_output: str, path_to_index:str, per_clust_output : bool, get_annotation: bool, threads : int,max_num_of_cluster_at_once : int, verbose : bool):
         self.path_to_DCD = path_to_DCD
         self.path_to_centroids = path_to_centroids
         self.path_to_output = path_to_output
         self.path_to_index = path_to_index
         self.per_clust_output = per_clust_output
+        self.get_annotation = get_annotation
         self.threads = threads
         self.max_num_of_cluster_at_once = max_num_of_cluster_at_once
         self.verbose = verbose
@@ -35,7 +36,7 @@ class search_for_cluster:
         self.nseqs += int(idx[1])
         return cluster_list
 
-    def getIndexFromParquet(self, targets : list, index_list : dict,cluster_list, con):
+    def getIndexFromParquet(self, targets : list, index_list : dict, annotation_list: dict,cluster_list, con):
         if self.verbose : print("Extracting Index From Parquet")
         for t in targets:
             command = "SELECT * FROM clust_idx WHERE CLUSTER = '" + t + "'"
@@ -50,7 +51,9 @@ class search_for_cluster:
                     index_list[str(query[3])] = old
                 else:
                     index_list[str(query[3])] = [*range(int(query[0]), int(query[0]) + int(query[1]))]
-        return index_list,cluster_list
+                if self.get_annotation:
+                    annotation_list[str(query[2])] = str(query[4])
+        return index_list,annotation_list,cluster_list
 
     def extractClusterFromParquet(self,index_keys,parquet_file,fasta_file, index, cluster_list):
         for rowG in index_keys:
@@ -156,8 +159,23 @@ class search_for_cluster:
             curr = end
 
             cluster_list = {}
+            annotation_list = {}
             index_list = {}
-            index_list, cluster_list = self.getIndexFromParquet(target_chunk, index_list, cluster_list,con)
+            index_list, annotation_list, cluster_list = self.getIndexFromParquet(target_chunk, index_list, annotation_list, cluster_list,con)
+            
+            if self.get_annotation:
+                anno_path = os.path.join(self.path_to_output + 'DCD_annotations.tsv')
+                is_exisiting = os.path.isfile(anno_path)
+                with open(anno_path, 'a', newline='') as annos:
+                    writer = csv.writer(annos, delimiter='\t', quoting = csv.QUOTE_NONE)
+                    if not is_exisiting:
+                        writer.writerow(["centroids", "annotation"])
+                    for clust_id, ann in zip(targets, list(annotation_list.values())):
+                        writer.writerow([clust_id, ann])
+                    
+            del annotation_list
+            gc.collect()
+
             idx = list(index_list.keys())
             if self.per_clust_output:
                 self.extractClusterFromParquetMultipleOutput(idx, parquet_file, index_list)
@@ -181,13 +199,13 @@ class search_for_cluster:
         table = None
         if (not from_mmseqs and len(self.path_to_centroids) > 0):
             table = pa.csv.read_csv(self.path_to_centroids,
-                                    read_options=csv.ReadOptions(autogenerate_column_names=True),
-                                    parse_options=csv.ParseOptions(delimiter=' ')).sort_by("f0")
+                                    read_options=pa.csv.ReadOptions(autogenerate_column_names=True),
+                                    parse_options=pa.csv.ParseOptions(delimiter=' ')).sort_by("f0")
             all_centroids = table[0].to_pylist()
         elif (len(self.path_to_centroids) > 0):
             table = pa.csv.read_csv(self.path_to_centroids,
-                                    read_options=csv.ReadOptions(autogenerate_column_names=True),
-                                    parse_options=csv.ParseOptions(delimiter='\t')).sort_by("f1")
+                                    read_options=pa.csv.ReadOptions(autogenerate_column_names=True),
+                                    parse_options=pa.csv.ParseOptions(delimiter='\t')).sort_by("f1")
             all_centroids = table[1].to_pylist()
 
         all_centroids.extend(centroids)
@@ -256,13 +274,15 @@ def main():
                         help = "Path to index in parquet format, DuckDB persistent Database will be created here")
     parser.add_argument("--per-clust-output",type = int, default=0,
                         help = "0: All Sequences are written to single FASTA file; 1: For each cluster a Fasta file is written.")
+    parser.add_argument("--get_annotation", type = int, default = 0,
+                        help = "0: No annotaions are retrieved, 1: Annotations for cluster centroid are retrieved and written to output.")
     parser.add_argument("--threads", type = int, default=1,
                         help = "Number of threads to use")
     parser.add_argument("--max_num_of_cluster_at_once", type=int, default=0,
                         help="Maximum number of cluster to extract at once, 0 means all; Default is 0")
     parser.add_argument("--verbose",type=int,default=0, help = "Print information")
     args = parser.parse_args()
-    search = search_for_cluster(args.path_to_DCD,args.centroid_file, args.path_to_output, args.path_to_index, bool(args.per_clust_output), args.threads, args.max_num_of_cluster_at_once, bool(args.verbose))
+    search = search_for_cluster(args.path_to_DCD,args.centroid_file, args.path_to_output, args.path_to_index, bool(args.per_clust_output), bool(args.get_annotation), args.threads, args.max_num_of_cluster_at_once, bool(args.verbose))
     if args.verbose : print("Path To Index: ", search.path_to_index)
     print("Documentation available at https://github.com/drostlab/deepclust_dataretrieval")
     print("Please cite: https://www.biorxiv.org/content/10.1101/2023.01.24.525373v1 bioRxiv (2023)")
