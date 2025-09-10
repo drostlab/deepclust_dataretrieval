@@ -112,3 +112,97 @@ With [DuckDB](https://duckdb.org/), the file can be queried fast:
 duckdb -c "SELECT * FROM read_parquet('SeqIdMapClustId.parquet') WHERE SEQID = 'SEQUENCE ID';"
 ~~~ 
 Replace SEQUENCE ID by the desired sequence to get the cluster ID of which the SEQUENCE is part.
+
+# Extracting Cluster IDs by Centroid Annotation
+
+The script [`extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh`](extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh) allows you to **extract all cluster IDs** based on the **annotation** of their **centroid sequence**.
+
+## Usage
+
+Download the 'Function index file' called ["clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.Aug2025.txt.gz"](https://objectstore.hpccloud.mpcdf.mpg.de/deepclust/clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.Aug2025.txt.gz) and use it with the extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh script:
+
+```bash
+extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
+    -p "<search_pattern>" \
+    -k "<key>" \
+    -o "<output_file>" \
+    -i "<Function_index_file>"
+```
+
+### Arguments
+
+| Option | Name             | Description |
+|--------|------------------|-------------|
+| `-p`   | **Pattern**              | Search string or phrase to match in the given key field. Partial matches allowed. |
+| `-k`   | **Key**                  | Column to search in. **Allowed values:** `nr_id`, `nr_header`, `uniprot_id`, `uniprot_header`, `uniprot_keyword`. |
+| `-o`   | **Output File Prefix**  | Prefix name of the file where matching cluster IDs will be written (one per line). |
+| `-i`   | **Function Index File**  | Path to the annotated clusters file containing centroid information. [clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.Aug2025.txt.gz]|
+
+## Examples
+
+### **1️⃣ Extract clusters where the _NR header_ contains `"type 3 secretion"`**
+```bash
+extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
+    -p "type 3 secretion" \
+    -k "nr_header" \
+    -o "T3SS.reps" \
+    -i "clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.tmp_Aug2025.txt.gz"
+```
+
+### **2️⃣ Extract clusters where the _UniProt header_ contains `"Hemoglobin subunit beta"`**  
+*(more specific example)*
+```bash
+extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
+    -p "Hemoglobin subunit beta" \
+    -k "uniprot_header" \
+    -o "Hemoglobin.reps" \
+    -i "clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.tmp_Aug2025.txt.gz"
+```
+
+### **3️⃣ Extract clusters where the _UniProt keyword_ contains `"kinase"`**
+```bash
+extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
+    -p "kinase" \
+    -k "uniprot_keyword" \
+    -o "Kinase.reps" \
+    -i "clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.tmp_Aug2025.txt.gz"
+```
+
+### **4️⃣ Extract the cluster id where the _uniprot_id_ is `"P0ABQ0"`**
+```bash
+extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
+    -p "kinase" \
+    -k "uniprot_id" \
+    -o "P0ABQ0.reps" \
+    -i "clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.tmp_Aug2025.txt.gz"
+```
+
+### **5️⃣ Extract the cluster id where the _nr_id_ is `"AAA61992.1"`**
+```bash
+extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
+    -p "AAA61992.1" \
+    -k "nr_id" \
+    -o "AAA61992.1.reps" \
+    -i "clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.tmp_Aug2025.txt.gz"
+```
+
+## Notes & Tips
+
+- Matching is case-insensitive.
+
+## Output Files
+
+When you run this script, **two output files** will be generated:
+
+1. **`<output_prefix>.id.txt`**  
+   - Contains the **list of DIAMOND DeepClust cluster IDs** matching your search criteria.  
+   - **Usage:** This file can be used as input to the `cluster_index.py` script with the `--centroid_file` argument.  
+     It will extract **all sequences belonging to the selected clusters** (as described above).  
+   
+2. **`<output_prefix>.tsv`**  
+   - A **tab-delimited file** containing the **functional annotation** of the matching cluster centroids.  
+   - The annotation will correspond to the **pattern** you searched for in your query (`-p` argument).  
+
+✅ **Tip:**  
+- The `<output_prefix>.id.txt` file is intended for **downstream retrieval of all sequences** in matching clusters (using cluster_index.py).  
+- The `<output_prefix>.tsv` file is useful for **reviewing the matching functional annotations** before extracting sequences.
