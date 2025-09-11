@@ -186,7 +186,7 @@ extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
     -i "clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.tmp_Aug2025.txt.gz"
 ```
 
-### **5️⃣ Extract the functions for a given cluster centroid _cluster_rep_ `"SRC_SRR4030042_673367"`**
+### **6️⃣ Extract the functions for a given cluster centroid _cluster_rep_ `"SRC_SRR4030042_673367"`**
 ★ Look for the extracted info at `<output_prefix>.tsv`
 ```bash
 extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
