@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 if [ "$#" -ne 8 ]; then
-    echo "Usage: $0 -p <pattern> -k <key {nr_id, nr_header, uniprot_id, uniprot_header uniprot_keyword}> -o <output_file_prefix> -i <function_index_file>"
+    echo "Usage: $0 -p <pattern> -k <key {cluster_rep ,nr_id, nr_header, uniprot_id, uniprot_header uniprot_keyword}> -o <output_file_prefix> -i <function_index_file>"
     exit 1
 fi
 
@@ -17,12 +17,12 @@ done
 
 # Validation: check if the key is in the allowed list
 case "$key" in
-    nr_id|nr_header|uniprot_id|uniprot_header|uniprot_keyword)
+    cluster_rep|nr_id|nr_header|uniprot_id|uniprot_header|uniprot_keyword)
         echo "✅ Accepted key: $key"
         ;;
     *)
         echo "❌ Error: Invalid key value '$key'"
-        echo "Allowed values (case-sensative): nr_id, nr_header, uniprot_id, uniprot_header, uniprot_keyword"
+        echo "Allowed values (case-sensative): cluster_rep ,nr_id, nr_header, uniprot_id, uniprot_header, uniprot_keyword"
         exit 1
         ;;
 esac

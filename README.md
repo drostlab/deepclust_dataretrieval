@@ -134,7 +134,7 @@ extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
 | Option | Name             | Description |
 |--------|------------------|-------------|
 | `-p`   | **Pattern**              | Search string or phrase to match in the given key field. Partial matches allowed. |
-| `-k`   | **Key**                  | Column to search in. **Allowed values:** `nr_id`, `nr_header`, `uniprot_id`, `uniprot_header`, `uniprot_keyword`. |
+| `-k`   | **Key**                  | Column to search in. **Allowed values:** `cluster_rep`,`nr_id`, `nr_header`, `uniprot_id`, `uniprot_header`, `uniprot_keyword`. |
 | `-o`   | **Output File Prefix**  | Prefix name of the file where matching cluster IDs will be written (one per line). |
 | `-i`   | **Function Index File**  | Path to the annotated clusters file containing centroid information. [clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.Aug2025.txt.gz]|
 
@@ -186,6 +186,15 @@ extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
     -i "clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.tmp_Aug2025.txt.gz"
 ```
 
+### **6️⃣ Extract the functions for a given cluster centroid _cluster_rep_ `"SRC_SRR4030042_673367"`**
+★ Look for the extracted info at `<output_prefix>.tsv`
+```bash
+extract_DIAMOND_DeepClust_clusterIDs_by_function_or_NR_UniProt_ID.sh \
+    -p "SRC_SRR4030042_673367" \
+    -k "cluster_rep" \
+    -o "SRC_SRR4030042_673367.reps" \
+    -i "clust.dedup2.gretq5.eq_NR_id_for_centroid.with_NR_headers_and_UP_info.NR_or_UP_NOT_NA.tmp_Aug2025.txt.gz"
+```
 ## Notes & Tips
 
 - Matching is case-insensitive.
